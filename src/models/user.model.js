@@ -1,20 +1,23 @@
 import mongoose from "mongoose";
 const userSchema = new mongoose.Schema(
     {
-        name: 
+        name:
         {
             type: String,
             required: true,
             trim: true,
         },
-        gender: 
-        { 
-            type: String, 
-            enum: ['male', 'female', 'other'] 
+        gender:
+        {
+            type: String,
+            enum: ['male', 'female', 'other']
+        },
+        dateOfBirth: {
+            type: Date
         },
         email:
         {
-            type:String,
+            type: String,
             required: true,
             unique: true,
             trim: true,
@@ -25,11 +28,6 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             minlength: 6,
-        },
-        avatar:
-        {
-            type: String,
-            default: 'https://res.cloudinary.com/dxjv7gq3f/image/upload/v1697060910/Community%20Platform/default-avatar.png',
         },
         role:
         {
@@ -48,7 +46,7 @@ const userSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
-        isVerified: 
+        isVerified:
         {
             type: Boolean,
             default: false,

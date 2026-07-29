@@ -34,14 +34,6 @@ const login = async (req, res, next) => {
   }
 }
 
-const logout = async (req, res, next) => {
-  try {
-    await authService.logoutService(req.user.id)
-    res.json({ message: 'Đăng xuất thành công' })
-  } catch (err) {
-    next(err)
-  }
-}
 
 
 
@@ -63,34 +55,13 @@ const resetPassword = async (req, res, next) => {
     next(err)
   }
 }
-const getAllUsers = async (req, res, next) => {
-  try {
-    const users = await authService.getAllUsersService()
-    res.json({ users })
-  } catch (err) {
-    next(err)
-  }
-}
-const getMe = async (req, res, next) => {
-  try {
-    const user = await authService.getMeAccount(req.user.id)
 
-    res.status(StatusCodes.OK).json({
-      message: 'Lấy thông tin cá nhân thành công',
-      data: user
-    })
-  } catch (error) {
-    next(error)
-  }
-}
+
 
 
 export const AuthController = {
   register,
-  getAllUsers,
-  getMe,
   login,
-  logout,
 
   forgotPassword,
   resetPassword,

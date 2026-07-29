@@ -11,7 +11,5 @@ Router.post("/verify-otp",  authValidation.verifyOtp, AuthController.verifyOtp);
 Router.post("/login",  authValidation.login, AuthController.login);
 Router.post('/forgot-password', authValidation.forgotPassword, AuthController.forgotPassword);
 Router.post('/reset-password', authValidation.resetPassword, AuthController.resetPassword);
-Router.get("/users", authMiddleware, verifyAdmin, AuthController.getAllUsers);
-Router.get("/me", authMiddleware, AuthController.getMe)
-Router.post('/logout', authMiddleware, AuthController.logout)
+
 export const authRouter = Router;
