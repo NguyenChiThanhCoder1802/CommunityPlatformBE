@@ -118,12 +118,6 @@ const loginService = async ({ email, password }) => {
   }
 }
 
-const logoutService = async (userId) => {
-  const user = await User.findById(userId)
-  if (!user) throw new ApiError(StatusCodes.NOT_FOUND, 'User không tồn tại')
-  user.isOnline = false
-  await user.save()
-}
 
 const forgotPasswordService = async (email) => {
   if (!email)
@@ -164,37 +158,33 @@ const resetPasswordService = async ({ email, otp, newPassword }) => {
 
   const hashedPassword = await bcrypt.hash(newPassword, 10)
 
-  await User.findOneAndUpdate(
+  const user = await User.findOneAndUpdate(
     { email: emailNormalized },
-    { password: hashedPassword }
-  )
+    {
+        password: hashedPassword
+    },
+    {
+        new:true
+    }
+    )
 
-  otpCache.del(`reset_${emailNormalized}`)
-}
 
-const getAllUsersService = async () => {
-  const users = await User.find().select('-password')
-  return users
-}
-const getMeAccount = async (userId) => {
-  const user = await User.findById(userId, {
-    password: 0,
-    __v: 0
-  })
+    if(!user)
+        throw new ApiError(
+            StatusCodes.NOT_FOUND,
+            "User không tồn tại"
+        )
 
-  if (!user) {
-    throw new ApiError(StatusCodes.NOT_FOUND, 'User không tồn tại')
-  }
 
-  return user
-}
+    otpCache.del(`reset_${emailNormalized}`)
+    }
+
+
 export const authService = {
   registerService,
   verifyOtpService,
   loginService,
   forgotPasswordService,
   resetPasswordService,
-  getAllUsersService,
-  getMeAccount
-  , logoutService
+
 }
