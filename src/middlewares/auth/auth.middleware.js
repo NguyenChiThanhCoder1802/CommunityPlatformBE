@@ -26,7 +26,14 @@ export const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwtVerify(accessToken)
-    req.user = decoded
+    const userId = decoded.id || decoded._id
+
+    req.user = {
+      ...decoded,
+      id: userId,
+      _id: userId,
+    }
+
     next()
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
@@ -41,15 +48,20 @@ export const authMiddleware = (req, res, next) => {
 
       try {
         const decoded = jwtVerify(refreshToken, true)
+        const userId = decoded.id || decoded._id
 
         const payload = {
-          id: decoded.id,
+          id: userId,
           role: decoded.role
         }
 
         const newAccessToken = signAccessToken(payload)
         res.setHeader('X-New-Access-Token', newAccessToken)
-        req.user = decoded
+        req.user = {
+          ...decoded,
+          id: userId,
+          _id: userId,
+        }
         next()
       } catch (refreshErr) {
         return next(
