@@ -2,6 +2,72 @@ import Friend from "../../models/friend.model.js";
 import User from "../../models/user.model.js";
 import { StatusCodes } from "http-status-codes";
 
+
+export const searchUsers = async (userId, keyword, page = 1, limit = 10) => {
+    const skip = (page - 1) * limit;
+
+    // Lấy toàn bộ quan hệ của user hiện tại
+    const relations = await Friend.find({
+        $or: [
+            { sender: userId },
+            { receiver: userId }
+        ]
+    }).select("sender receiver");
+
+    // Danh sách id cần loại bỏ
+    const excludeIds = [userId];
+
+    relations.forEach(item => {
+        if (item.sender.toString() === userId) {
+            excludeIds.push(item.receiver.toString());
+        } else {
+            excludeIds.push(item.sender.toString());
+        }
+    });
+
+    const filter = {
+        _id: {
+            $nin: excludeIds
+        }
+    };
+
+    if (keyword && keyword.trim()) {
+        filter.$or = [
+            {
+                name: {
+                    $regex: keyword,
+                    $options: "i"
+                }
+            },
+            {
+                email: {
+                    $regex: keyword,
+                    $options: "i"
+                }
+            }
+        ];
+    }
+
+    const users = await User.find(filter)
+        .select("name avatar email isOnline")
+        .sort({
+            name: 1
+        })
+        .skip(skip)
+        .limit(limit);
+
+    const total = await User.countDocuments(filter);
+
+    return {
+        users,
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
+};
 // Gửi lời mời kết bạn
 export const sendFriendRequest = async (senderId, receiverId) => {
     if (senderId === receiverId) {
