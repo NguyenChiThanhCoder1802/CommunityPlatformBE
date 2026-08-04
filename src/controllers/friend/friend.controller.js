@@ -4,12 +4,31 @@ import {
     getFriendRequests,
     acceptFriendRequest,
     rejectFriendRequest,
+    searchUsers,
     removeFriend,
     getFriends,
     blockFriend,
     unblockFriend
 } from '../../services/friend/friend.service.js';
+const searchUsersController = async (req, res, next) => {
+    try {
+        const { keyword = "", page = 1, limit = 10 } = req.query;
 
+        const result = await searchUsers(
+            req.user.id,
+            keyword,
+            Number(page),
+            Number(limit)
+        );
+
+        res.status(StatusCodes.OK).json({
+            message: "Tìm kiếm người dùng thành công",
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 const sendFriendRequestController = async (req, res, next) => {
     try {
         const friend = await sendFriendRequest(req.user.id, req.params.receiverId);
@@ -122,5 +141,6 @@ export const FriendController = {
     removeFriend: removeFriendController,
     getFriends: getFriendsController,
     blockFriend: blockFriendController,
-    unblockFriend: unblockFriendController
+    unblockFriend: unblockFriendController,
+    searchUsers: searchUsersController
 };
