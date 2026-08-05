@@ -2,7 +2,7 @@ import Post from '../../models/post.model.js';
 import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../utils/apiError/apiError.js';
 import { CloudinaryService } from '../../services/upload/cloudinary.service.js';
-
+import Reaction from '../../models/reaction.model.js';
 const normalizeStringArray = (value) => {
     if (!Array.isArray(value)) {
         return [];
@@ -220,31 +220,76 @@ export const postService = {
         return true;
     },
 
-    async toggleLikePost(userId, postId) {
-        const post = await Post.findOne({
-            _id: postId,
-            status: 'active'
-        });
+    async toggleLikePost(userId, postId, type = 'like') {
+    const post = await Post.findOne({
+        _id: postId,
+        status: 'active'
+    });
 
-        if (!post) {
-            throw new ApiError(StatusCodes.NOT_FOUND, 'Bài viết không tồn tại hoặc đã bị ẩn/xóa');
-        }
+    if (!post) {
+        throw new ApiError(StatusCodes.NOT_FOUND, 'Bài viết không tồn tại hoặc đã bị ẩn/xóa');
+    }
 
-        const hasLiked = post.likes.includes(userId);
+    const existingReaction = await Reaction.findOne({
+        user: userId,
+        post: postId
+    });
 
-        if (hasLiked) {
-            // Đã like -> Bỏ like (Unlike)
-            post.likes = post.likes.filter((id) => id.toString() !== userId.toString());
+    let isLiked;
+    let currentReaction = null;
+
+    if (existingReaction) {
+        if (existingReaction.type === type) {
+            // Bấm lại đúng reaction cũ -> Bỏ reaction
+            await Reaction.deleteOne({ _id: existingReaction._id });
+            post.likesCount = Math.max(0, post.likesCount - 1);
+            isLiked = false;
         } else {
-            // Chưa like -> Thêm like
-            post.likes.push(userId);
+            // Bấm reaction khác (vd từ 'like' sang 'love') -> Đổi loại reaction
+            existingReaction.type = type;
+            await existingReaction.save();
+            isLiked = true;
+            currentReaction = type;
         }
+    } else {
+        // Chưa reaction -> Tạo mới với type truyền từ client lên
+        await Reaction.create({
+            user: userId,
+            post: postId,
+            type: type
+        });
+        post.likesCount += 1;
+        isLiked = true;
+        currentReaction = type;
+    }
 
-        await post.save();
+    await post.save();
+
+    return {
+        isLiked,
+        type: currentReaction,
+        totalLikes: post.likesCount
+    };
+},
+    async getPostLikes(postId, query = {}) {
+        const page = Number(query.page) || 1;
+        const limit = Math.min(Number(query.limit) || 20, 100);
+        const skip = (page - 1) * limit;
+
+        const filter = { post: postId };
+
+        const [reactions, total] = await Promise.all([
+            Reaction.find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .populate('user', 'name avatar'),
+            Reaction.countDocuments(filter)
+        ]);
 
         return {
-            isLiked: !hasLiked,
-            totalLikes: post.likes.length
+            users: reactions.map((r) => r.user),
+            pagination: buildPagination(page, limit, total)
         };
     }
 };

@@ -94,17 +94,33 @@ const getLatestPosts = async (req, res, next) => {
 
 const toggleLikePost = async (req, res, next) => {
     try {
-        const userId = req.user.id; // Đã đồng bộ dùng req.user.id
+        const userId = req.user.id;
         const { postId } = req.params;
-        const result = await postService.toggleLikePost(userId, postId);
+        const { type } = req.body;
+        console.log('type', type);
+        const result = await postService.toggleLikePost(userId, postId, type);
+        
         res.status(StatusCodes.OK).json({
-            message: result.isLiked ? 'Thích bài viết thành công' : 'Bỏ thích bài viết thành công',
+            message: result.isLiked ? 'Thả cảm xúc thành công' : 'Bỏ cảm xúc thành công',
             data: result
         });
     } catch (error) {
         next(error);
     }
 };
+const getPostLikes = async (req, res, next) => {
+    try {
+        const { postId } = req.params;
+        const result = await postService.getPostLikes(postId, req.query);
+        res.status(StatusCodes.OK).json({
+            message: 'Lấy danh sách người thích bài viết thành công',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 
 const deletePost = async (req, res, next) => {
     try {
@@ -126,5 +142,6 @@ export const PostController = {
     updatePost,
     deletePost,
     toggleLikePost,
-    getPosts
+    getPosts,
+    getPostLikes
 };
