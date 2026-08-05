@@ -1,11 +1,11 @@
 import { handleChat, initChatEventListeners } from "./chat.socket.js";
-import { handleNotification } from "./notification.socket.js";
+import { handleNotification, initNotificationEventListeners } from "./notification.socket.js";
 import { jwtVerify, signAccessToken } from "../utils/auth/jwt.js";
 
 export default function initSocket(io, onlineUsers = new Map()) {
   // Lắng nghe Event toàn cục từ Service
   initChatEventListeners(io, onlineUsers);
-
+  initNotificationEventListeners(io);
   io.use((socket, next) => {
     let accessToken =
       socket.handshake.auth?.token ||

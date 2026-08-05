@@ -3,6 +3,9 @@ import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../utils/apiError/apiError.js';
 import { CloudinaryService } from '../../services/upload/cloudinary.service.js';
 import Reaction from '../../models/reaction.model.js';
+import User from '../../models/user.model.js';
+import { createAndSendNotification } from '../notification/notification.service.js';
+import { notificationEventEmitter } from '../../events/notificationEvents.js'; // 1. Import EventEmitter
 const normalizeStringArray = (value) => {
     if (!Array.isArray(value)) {
         return [];
@@ -151,7 +154,7 @@ export const postService = {
     async getPostById(authorId, postId) {
         const post = await Post.findOne({
             _id: postId,
-            author: authorId,
+            
             status: { $ne: 'deleted' }
         }).populate('author', 'name avatar');
 
@@ -264,7 +267,18 @@ export const postService = {
     }
 
     await post.save();
+   if (isLiked && String(post.author) !== String(userId)) {
+        const senderUser = await User.findById(userId).select('name');
+        const senderName = senderUser ? senderUser.name : 'Ai đó';
 
+        notificationEventEmitter.emit('send_notification', {
+            sender: userId,
+            receiver: post.author,
+            type: 'reaction',
+            message: `${senderName} đã bày tỏ cảm xúc về bài viết của bạn.`,
+            post: post._id
+        });
+    }
     return {
         isLiked,
         type: currentReaction,

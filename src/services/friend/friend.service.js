@@ -1,6 +1,7 @@
 import Friend from "../../models/friend.model.js";
 import User from "../../models/user.model.js";
 import { StatusCodes } from "http-status-codes";
+import { notificationEventEmitter } from "../../events/notificationEvents.js";
 
 
 export const searchUsers = async (userId, keyword, page = 1, limit = 10) => {
@@ -105,7 +106,15 @@ export const sendFriendRequest = async (senderId, receiverId) => {
         receiver: receiverId,
         status: "pending"
     });
+    const senderUser = await User.findById(senderId).select("name");
+    const senderName = senderUser ? senderUser.name : "Ai đó";
 
+    notificationEventEmitter.emit("send_notification", {
+        sender: senderId,
+        receiver: receiverId,
+        type: "friend_request",
+        message: `${senderName} đã gửi cho bạn một lời mời kết bạn.`
+    });
     return friend;
 };
 
@@ -142,7 +151,15 @@ export const acceptFriendRequest = async (userId, senderId) => {
     request.status = "accepted";
 
     await request.save();
+    const accepterUser = await User.findById(userId).select("name");
+    const accepterName = accepterUser ? accepterUser.name : "Ai đó";
 
+    notificationEventEmitter.emit("send_notification", {
+        sender: userId,
+        receiver: senderId,
+        type: "friend_accept",
+        message: `${accepterName} đã chấp nhận lời mời kết bạn của bạn.`
+    });
     return request;
 };
 
