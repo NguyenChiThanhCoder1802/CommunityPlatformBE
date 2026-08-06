@@ -7,6 +7,7 @@ import { MessageRouter } from "./message/message.route.js";
 import { postRouter } from "./post/post.route.js";
 import { commentRouter } from "./comment/comment.routes.js";
 import { NotificationRouter } from "./notification/notification.route.js";
+import { userRouter } from "./user/user.route.js";
 const Router = express.Router();
 
 Router.use("/auth", authRouter);
@@ -17,4 +18,5 @@ Router.use("/messages", MessageRouter);
 Router.use("/posts", postRouter);
 Router.use("/comments", commentRouter);
 Router.use("/notifications", NotificationRouter);
+Router.use("/users", userRouter);
 export const APIS = Router;

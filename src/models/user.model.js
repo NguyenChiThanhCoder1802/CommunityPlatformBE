@@ -23,6 +23,10 @@ const userSchema = new mongoose.Schema(
             trim: true,
             lowercase: true,
         },
+        avatar: {
+            type: String,
+            default: null,
+        },
         password:
         {
             type: String,
