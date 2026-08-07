@@ -5,6 +5,7 @@ const register = async (req, res, next) => {
   try {
     await authService.registerService(req.body)
     res.status(StatusCodes.CREATED).json({
+      success: true,
       message: 'Đã gửi OTP về email'
     })
     console.log(req.body)

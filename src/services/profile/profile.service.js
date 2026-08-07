@@ -1,5 +1,7 @@
 import Profile from '../../models/profile.model.js';
 import User from '../../models/user.model.js';
+import Friend from '../../models/friend.model.js';
+import Post from '../../models/post.model.js';
 import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../utils/apiError/apiError.js';
 
@@ -15,6 +17,9 @@ const getOrCreateProfile = async (userId) => {
 
 const buildProfileResponse = async (userId, profile) => {
     const user = await User.findById(userId).select('name email avatar gender dateOfBirth');
+    const posts = await Post.find({ author: userId })
+        .sort({ createdAt: -1 })
+        .populate('author', 'name avatar');
     const profileData = profile.toObject();
 
     const about = profileData.about ?? {
@@ -35,7 +40,7 @@ const buildProfileResponse = async (userId, profile) => {
     const stats = profileData.stats ?? {
         followers: 0,
         following: 0,
-        posts: 0,
+        posts: posts.length,
         friends: 0
     };
 
@@ -50,6 +55,7 @@ const buildProfileResponse = async (userId, profile) => {
         featuredImages: Array.isArray(profileData.featuredImages) ? profileData.featuredImages : [],
         privacy,
         stats,
+        posts,
         isPublic: profileData.isPublic ?? true,
         user: user
             ? {
@@ -130,5 +136,45 @@ export const profileService = {
 
     async getAllProfiles() {
         return Profile.find({}).populate('user', 'name email avatar');
+    },
+    async getProfileByTargetId(currentUserId, targetUserId) {
+        // Lấy profile theo targetUserId
+        const profile = await getOrCreateProfile(targetUserId);
+
+        if (!profile) {
+            throw new ApiError(StatusCodes.NOT_FOUND, 'Không tìm thấy profile');
+        }
+
+        const profileResponse = await buildProfileResponse(targetUserId, profile);
+
+        // Nếu xem chính mình
+        if (currentUserId.toString() === targetUserId.toString()) {
+            return {
+                ...profileResponse,
+                friendStatus: 'self'
+            };
+        }
+
+        // Kiểm tra quan hệ bạn bè giữa currentUserId và targetUserId
+        const friendship = await Friend.findOne({
+            $or: [
+                { sender: currentUserId, receiver: targetUserId },
+                { sender: targetUserId, receiver: currentUserId }
+            ]
+        });
+
+        let friendStatus = 'none';
+        if (friendship) {
+            if (friendship.status === 'accepted') {
+                friendStatus = 'friends';
+            } else if (friendship.status === 'pending') {
+                friendStatus = 'pending';
+            }
+        }
+
+        return {
+            ...profileResponse,
+            friendStatus
+        };
     }
 };

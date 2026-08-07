@@ -46,9 +46,21 @@ const uploadCoverPhoto = async (req, res, next) => {
         next(error);
     }
 };
-
+const getProfileById = async (req, res, next) => {
+    try {
+        const { userId } = req.params;
+        const profile = await profileService.getProfileByTargetId(req.user.id, userId);
+        res.status(StatusCodes.OK).json({ 
+            message: 'Lấy thông tin profile người dùng thành công', 
+            data: profile 
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 export const ProfileController = {
     getProfile,
+    getProfileById,
     updateProfile,
     uploadAvatar,
     uploadCoverPhoto

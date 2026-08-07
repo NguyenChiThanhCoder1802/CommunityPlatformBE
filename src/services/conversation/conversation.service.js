@@ -3,20 +3,19 @@ import Conversation from "../../models/conversation.model.js";
 const formatConversation = (conversation, currentUserId) => {
   const convObj = conversation.toObject ? conversation.toObject() : conversation;
 
-  // Lọc lấy đối phương (Partner)
   const partner = convObj.participants?.find(
     (user) => user._id.toString() !== currentUserId.toString()
   );
 
-  // Lấy unreadCount của chính user hiện tại
   const unreadCount = convObj.unreadCount?.[currentUserId] || 0;
 
   return {
     ...convObj,
-    partner: partner || null, // FE chỉ cần dùng thuộc tính này
-    unreadCount,              // Số tin nhắn chưa đọc của user hiện tại
+    partner: partner || null,
+    unreadCount,
   };
 };
+
 const getUserConversations = async (userId) => {
   const conversations = await Conversation.find({
     participants: userId,
@@ -27,9 +26,9 @@ const getUserConversations = async (userId) => {
       lastMessageAt: -1,
     });
 
-  // Transform mảng conversation trả về thêm field `partner`
   return conversations.map((conv) => formatConversation(conv, userId));
 };
+
 const createOrGetConversation = async (userId, receiverId) => {
   if (userId.toString() === receiverId.toString()) {
     throw new Error("Không thể tạo conversation với chính mình");
@@ -82,11 +81,7 @@ const deleteConversation = async (conversationId, userId) => {
   return conversation;
 };
 
-const updateLastMessage = async (
-  conversationId,
-  messageId,
-  content
-) => {
+const updateLastMessage = async (conversationId, messageId, content) => {
   return await Conversation.findByIdAndUpdate(
     conversationId,
     {
@@ -95,7 +90,7 @@ const updateLastMessage = async (
       lastMessageAt: new Date(),
     },
     {
-      new: true,
+      returnDocument: "after", 
     }
   );
 };

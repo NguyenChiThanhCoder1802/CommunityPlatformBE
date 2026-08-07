@@ -9,7 +9,7 @@ new mongoose.Schema(
         {
             type:mongoose.Schema.Types.ObjectId,
             ref:"User",
-            required:true
+
         }
     ],
 
@@ -47,12 +47,6 @@ new mongoose.Schema(
 );
 
 
-// tránh tạo nhiều conversation giữa 2 user
-conversationSchema.index({
-    participants:1
-},{
-    unique:true
-});
 
 
 export default mongoose.model("Conversation",conversationSchema);
