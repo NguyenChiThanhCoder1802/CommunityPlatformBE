@@ -1,6 +1,7 @@
 import Profile from '../../models/profile.model.js';
 import User from '../../models/user.model.js';
 import Friend from '../../models/friend.model.js';
+import Post from '../../models/post.model.js';
 import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../utils/apiError/apiError.js';
 
@@ -16,6 +17,9 @@ const getOrCreateProfile = async (userId) => {
 
 const buildProfileResponse = async (userId, profile) => {
     const user = await User.findById(userId).select('name email avatar gender dateOfBirth');
+    const posts = await Post.find({ author: userId })
+        .sort({ createdAt: -1 })
+        .populate('author', 'name avatar');
     const profileData = profile.toObject();
 
     const about = profileData.about ?? {
@@ -36,7 +40,7 @@ const buildProfileResponse = async (userId, profile) => {
     const stats = profileData.stats ?? {
         followers: 0,
         following: 0,
-        posts: 0,
+        posts: posts.length,
         friends: 0
     };
 
@@ -51,6 +55,7 @@ const buildProfileResponse = async (userId, profile) => {
         featuredImages: Array.isArray(profileData.featuredImages) ? profileData.featuredImages : [],
         privacy,
         stats,
+        posts,
         isPublic: profileData.isPublic ?? true,
         user: user
             ? {
