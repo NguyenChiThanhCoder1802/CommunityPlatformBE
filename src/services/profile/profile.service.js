@@ -1,5 +1,6 @@
 import Profile from '../../models/profile.model.js';
 import User from '../../models/user.model.js';
+import Friend from '../../models/friend.model.js';
 import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../utils/apiError/apiError.js';
 
@@ -130,5 +131,45 @@ export const profileService = {
 
     async getAllProfiles() {
         return Profile.find({}).populate('user', 'name email avatar');
+    },
+    async getProfileByTargetId(currentUserId, targetUserId) {
+        // Lấy profile theo targetUserId
+        const profile = await getOrCreateProfile(targetUserId);
+
+        if (!profile) {
+            throw new ApiError(StatusCodes.NOT_FOUND, 'Không tìm thấy profile');
+        }
+
+        const profileResponse = await buildProfileResponse(targetUserId, profile);
+
+        // Nếu xem chính mình
+        if (currentUserId.toString() === targetUserId.toString()) {
+            return {
+                ...profileResponse,
+                friendStatus: 'self'
+            };
+        }
+
+        // Kiểm tra quan hệ bạn bè giữa currentUserId và targetUserId
+        const friendship = await Friend.findOne({
+            $or: [
+                { sender: currentUserId, receiver: targetUserId },
+                { sender: targetUserId, receiver: currentUserId }
+            ]
+        });
+
+        let friendStatus = 'none';
+        if (friendship) {
+            if (friendship.status === 'accepted') {
+                friendStatus = 'friends';
+            } else if (friendship.status === 'pending') {
+                friendStatus = 'pending';
+            }
+        }
+
+        return {
+            ...profileResponse,
+            friendStatus
+        };
     }
 };

@@ -13,5 +13,5 @@ Router.get('/', ProfileController.getProfile);
 Router.put('/', profileValidation.updateProfile, ProfileController.updateProfile);
 Router.post('/avatar', upload.single('avatar'), cloudinaryUploadMiddleware('avatar'), ProfileController.uploadAvatar);
 Router.post('/cover-photo', upload.single('coverPhoto'), cloudinaryUploadMiddleware('coverPhoto'), ProfileController.uploadCoverPhoto);
-
+Router.get('/:userId', ProfileController.getProfileById);
 export const profileRouter = Router;

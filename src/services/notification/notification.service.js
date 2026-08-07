@@ -1,10 +1,5 @@
 import Notification from "../../models/notification.model.js";
 
-/**
- * Tạo và gửi thông báo Real-time
- * @param {Object} io - Instance của Socket.io
- * @param {Object} params - Dữ liệu thông báo
- */
 export const createAndSendNotification = async (io, { sender, receiver, type, message, post = null, comment = null }) => {
   try {
     // Không tự gửi thông báo cho chính mình (VD: Tự like/comment bài mình)
